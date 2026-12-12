@@ -17,7 +17,12 @@ Why this line should win the pairwise judging:
   what it is left guarding, rather than being described from outside.
 
 The program writes the single line to /output/entry.txt, enforcing
-the gate locally: 1-200 characters, no newline.
+the gate locally before anything is written: 1-200 characters, one
+line only (no newline, carriage return, or tab), no leading or
+trailing whitespace for a judge to count against the limit, and
+cleanly UTF-8 encodable so the file on disk matches the line above
+byte for byte. The character count is printed on every run so the
+168/200 budget is visible, not assumed.
 """
 
 import os
@@ -32,7 +37,11 @@ LINE = (
 def main() -> None:
     assert 1 <= len(LINE) <= 200, f"line is {len(LINE)} chars, gate is 1-200"
     assert "\n" not in LINE and "\r" not in LINE, "entry must be one line"
+    assert "\t" not in LINE, "entry must not hide layout in tabs"
     assert LINE.strip(), "entry must not be only whitespace"
+    assert LINE == LINE.strip(), "no leading/trailing whitespace to waste budget"
+    encoded = LINE.encode("utf-8")  # raises if not cleanly encodable
+    assert encoded.decode("utf-8") == LINE, "UTF-8 round-trip must be lossless"
 
     os.makedirs("/output", exist_ok=True)
     path = "/output/entry.txt"
